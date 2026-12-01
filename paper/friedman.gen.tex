@@ -1,0 +1,34 @@
+\begin{table}[t]
+\centering
+\caption{Friedman test on SummEval: blocks are the 50 articles, treatments the 19 metrics, and the response is each metric's within-article Spearman correlation with the human ratings. Cells give the average rank (higher is better). An asterisk marks a metric whose Wilcoxon signed-rank comparison with LNC is significant after Holm correction ($p_{\mathrm{Holm}}<0.05$). The last rows give the Friedman statistic and the Nemenyi critical difference (CD, $\alpha=0.05$).}
+\label{tab:friedman}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Metric & Coh & Con & Flu & Rel \\
+\midrule
+UniEval & 16.54$^{*}$ & 11.78$^{*}$ & 14.91 & 14.63 \\
+\textbf{LNC} & 13.88 & 15.67 & 14.75 & 12.49 \\
+G-Eval & 13.58 & 15.82 & 6.73$^{*}$ & 13.76 \\
+AlignScore & 10.40$^{*}$ & 14.77$^{*}$ & 14.19 & 9.21$^{*}$ \\
+LGS & 10.57$^{*}$ & 12.17$^{*}$ & 12.04$^{*}$ & 10.12 \\
+NLIG & 8.72$^{*}$ & 13.97$^{*}$ & 12.09$^{*}$ & 8.96$^{*}$ \\
+GPTScore & 13.13 & 8.97$^{*}$ & 10.52$^{*}$ & 9.37$^{*}$ \\
+Lead-5 (sent) & 9.43$^{*}$ & 11.78$^{*}$ & 11.51$^{*}$ & 8.49$^{*}$ \\
+Lead-3 (sent) & 9.73$^{*}$ & 10.94$^{*}$ & 11.20$^{*}$ & 8.74$^{*}$ \\
+BERTScore & 13.06 & 6.84$^{*}$ & 8.99$^{*}$ & 11.56 \\
+EmbedScorer & 8.96$^{*}$ & 8.66$^{*}$ & 9.62$^{*}$ & 12.45 \\
+SMART-Model & 8.78$^{*}$ & 9.26$^{*}$ & 9.39$^{*}$ & 10.30 \\
+BARTScore & 8.72$^{*}$ & 7.28$^{*}$ & 8.23$^{*}$ & 11.09 \\
+ChrF & 8.00$^{*}$ & 7.70$^{*}$ & 8.20$^{*}$ & 10.71 \\
+ROUGE-L & 8.51$^{*}$ & 8.54$^{*}$ & 9.19$^{*}$ & 8.23$^{*}$ \\
+METEOR & 8.15$^{*}$ & 6.77$^{*}$ & 7.38$^{*}$ & 7.92$^{*}$ \\
+BLEU & 6.25$^{*}$ & 7.28$^{*}$ & 7.32$^{*}$ & 7.63$^{*}$ \\
+SMART-String & 5.56$^{*}$ & 7.09$^{*}$ & 7.62$^{*}$ & 7.33$^{*}$ \\
+MoverScore & 8.03$^{*}$ & 4.71$^{*}$ & 6.12$^{*}$ & 7.01$^{*}$ \\
+\midrule
+$\chi^2_F$ & 227.1 & 314.1 & 206.5 & 137.6 \\
+CD & 3.96 & 3.96 & 3.96 & 3.96 \\
+\bottomrule
+\end{tabular}
+\end{table}

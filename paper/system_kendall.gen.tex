@@ -1,0 +1,37 @@
+\begin{table*}[t]
+\centering
+\caption{System-level correlations with human judgment on SummEval (held-out last 50 articles). $\tau$ = Kendall. Brackets give the 95\% bootstrap confidence interval over systems.}
+\label{tab:correlations_system_kendall}
+\small
+\linespread{1}\selectfont
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Metric & \multicolumn{1}{c}{Coh} & \multicolumn{1}{c}{Con} & \multicolumn{1}{c}{Flu} & \multicolumn{1}{c}{Rel} \\
+\midrule
+BLEU & -.133 {\scriptsize [-.645, .310]} & -.059 {\scriptsize [-.456, .344]} & .025 {\scriptsize [-.471, .459]} & .083 {\scriptsize [-.474, .514]} \\
+ROUGE-L & .100 {\scriptsize [-.364, .533]} & -.025 {\scriptsize [-.482, .457]} & .259 {\scriptsize [-.182, .640]} & .283 {\scriptsize [-.248, .694]} \\
+ChrF & .183 {\scriptsize [-.229, .540]} & .549 {\scriptsize [.219, .791]} & .326 {\scriptsize [-.057, .664]} & .367 {\scriptsize [.063, .640]} \\
+METEOR & -.067 {\scriptsize [-.495, .369]} & -.228 {\scriptsize [-.629, .273]} & .059 {\scriptsize [-.358, .500]} & .083 {\scriptsize [-.439, .556]} \\
+SMART-String & -.167 {\scriptsize [-.643, .297]} & -.194 {\scriptsize [-.577, .225]} & .059 {\scriptsize [-.363, .522]} & .083 {\scriptsize [-.436, .536]} \\
+EmbedScorer & .233 {\scriptsize [-.146, .552]} & .684 {\scriptsize [.363, .874]} & .410 {\scriptsize [.062, .699]} & .417 {\scriptsize [.171, .643]} \\
+BERTScore & .417 {\scriptsize [.009, .743]} & -.076 {\scriptsize [-.505, .362]} & .276 {\scriptsize [-.185, .702]} & .200 {\scriptsize [-.339, .670]} \\
+MoverScore & .067 {\scriptsize [-.421, .496]} & -.464 {\scriptsize [-.739, -.089]} & -.209 {\scriptsize [-.579, .222]} & -.083 {\scriptsize [-.572, .395]} \\
+SMART-Model & .100 {\scriptsize [-.286, .491]} & .565 {\scriptsize [.278, .833]} & .393 {\scriptsize [-.010, .699]} & .283 {\scriptsize [-.099, .615]} \\
+BARTScore & .183 {\scriptsize [-.252, .571]} & .498 {\scriptsize [.159, .793]} & .259 {\scriptsize [-.151, .613]} & .400 {\scriptsize [.075, .707]} \\
+GPTScore & .483 {\scriptsize [.038, .807]} & .380 {\scriptsize [-.048, .794]} & .259 {\scriptsize [-.278, .691]} & .333 {\scriptsize [-.226, .839]} \\
+UniEval & .700 {\scriptsize [.356, .945]} & .329 {\scriptsize [-.101, .704]} & .561 {\scriptsize [.221, .820]} & .617 {\scriptsize [.339, .821]} \\
+G-Eval & .417 {\scriptsize [-.027, .784]} & .898 {\scriptsize [.731, .995]} & .281 {\scriptsize [-.120, .689]} & .594 {\scriptsize [.214, .874]} \\
+AlignScore & .267 {\scriptsize [-.164, .658]} & .414 {\scriptsize [-.037, .780]} & .427 {\scriptsize [-.010, .761]} & .450 {\scriptsize [.027, .746]} \\
+NLIG & .167 {\scriptsize [-.263, .569]} & .751 {\scriptsize [.493, .945]} & .377 {\scriptsize [-.084, .720]} & .383 {\scriptsize [-.064, .802]} \\
+Lead-3 & .183 {\scriptsize [-.265, .628]} & .616 {\scriptsize [.263, .878]} & .293 {\scriptsize [-.268, .725]} & .333 {\scriptsize [-.186, .836]} \\
+Lead-5 & .183 {\scriptsize [-.248, .635]} & .582 {\scriptsize [.217, .853]} & .293 {\scriptsize [-.283, .727]} & .300 {\scriptsize [-.234, .791]} \\
+Lead-3 (whole) & .233 {\scriptsize [-.167, .681]} & .599 {\scriptsize [.255, .853]} & .343 {\scriptsize [-.211, .770]} & .350 {\scriptsize [-.151, .822]} \\
+LGS & .133 {\scriptsize [-.315, .604]} & .599 {\scriptsize [.220, .885]} & .243 {\scriptsize [-.332, .673]} & .317 {\scriptsize [-.257, .855]} \\
+CCM & .267 {\scriptsize [-.214, .730]} & .599 {\scriptsize [.327, .811]} & .343 {\scriptsize [-.223, .752]} & .417 {\scriptsize [-.036, .836]} \\
+PSC & .383 {\scriptsize [-.056, .820]} & .582 {\scriptsize [.299, .823]} & .427 {\scriptsize [-.073, .832]} & .467 {\scriptsize [.009, .842]} \\
+SPL & .433 {\scriptsize [.186, .667]} & .160 {\scriptsize [-.282, .599]} & .243 {\scriptsize [-.177, .664]} & .350 {\scriptsize [-.093, .771]} \\
+LNC & .433 {\scriptsize [.018, .820]} & .700 {\scriptsize [.421, .911]} & .427 {\scriptsize [-.063, .798]} & .500 {\scriptsize [.127, .807]} \\
+\bottomrule
+\end{tabular}
+\end{table*}

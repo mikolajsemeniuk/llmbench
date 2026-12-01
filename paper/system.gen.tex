@@ -1,27 +1,37 @@
 \begin{table*}[t]
 \centering
-\caption{System-level correlations with human judgment on SummEval. $\rho$ = Spearman, $\tau$ = Kendall.}
+\caption{System-level correlations with human judgment on SummEval (held-out last 50 articles). $\rho$ = Spearman. Brackets give the 95\% bootstrap confidence interval over systems.}
 \label{tab:correlations_system}
-\begin{tabular}{lrrrrrrrr}
+\small
+\linespread{1}\selectfont
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Metric & \multicolumn{2}{c}{Coh} & \multicolumn{2}{c}{Con} & \multicolumn{2}{c}{Flu} & \multicolumn{2}{c}{Rel} \\
-\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} 
-  & $\rho$ & $\tau$ & $\rho$ & $\tau$ & $\rho$ & $\tau$ & $\rho$ & $\tau$ \\
+Metric & \multicolumn{1}{c}{Coh} & \multicolumn{1}{c}{Con} & \multicolumn{1}{c}{Flu} & \multicolumn{1}{c}{Rel} \\
 \midrule
-BLEU & .276 {\scriptsize [-.361, .720]} & .183 {\scriptsize [-.276, .607]} & .024 {\scriptsize [-.589, .543]} & .017 {\scriptsize [-.407, .459]} & .415 {\scriptsize [-.223, .818]} & .283 {\scriptsize [-.228, .691]} & .506 {\scriptsize [-.134, .844]} & .350 {\scriptsize [-.146, .709]} \\
-ROUGE-L & .312 {\scriptsize [-.324, .734]} & .217 {\scriptsize [-.243, .636]} & -.018 {\scriptsize [-.607, .526]} & -.017 {\scriptsize [-.477, .424]} & .365 {\scriptsize [-.243, .771]} & .250 {\scriptsize [-.183, .648]} & .482 {\scriptsize [-.139, .851]} & .317 {\scriptsize [-.143, .712]} \\
-ChrF & .526 {\scriptsize [.022, .831]} & .350 {\scriptsize [-.045, .673]} & .794 {\scriptsize [.505, .944]} & .617 {\scriptsize [.351, .852]} & .832 {\scriptsize [.555, .940]} & .617 {\scriptsize [.357, .835]} & .803 {\scriptsize [.498, .917]} & .617 {\scriptsize [.375, .804]} \\
-METEOR & .094 {\scriptsize [-.547, .582]} & .000 {\scriptsize [-.472, .404]} & -.318 {\scriptsize [-.728, .229]} & -.200 {\scriptsize [-.568, .264]} & .041 {\scriptsize [-.538, .631]} & .033 {\scriptsize [-.439, .523]} & .179 {\scriptsize [-.487, .641]} & .067 {\scriptsize [-.439, .486]} \\
-SMART-String & -.029 {\scriptsize [-.777, .511]} & -.150 {\scriptsize [-.655, .297]} & -.197 {\scriptsize [-.656, .330]} & -.117 {\scriptsize [-.469, .268]} & .171 {\scriptsize [-.402, .679]} & .117 {\scriptsize [-.299, .535]} & .256 {\scriptsize [-.468, .735]} & .150 {\scriptsize [-.386, .593]} \\
-EmbedScorer & .424 {\scriptsize [-.097, .790]} & .350 {\scriptsize [.009, .646]} & .406 {\scriptsize [-.120, .796]} & .283 {\scriptsize [-.091, .630]} & .262 {\scriptsize [-.296, .706]} & .183 {\scriptsize [-.232, .540]} & .262 {\scriptsize [-.243, .745]} & .217 {\scriptsize [-.171, .596]} \\
-BERTScore & .768 {\scriptsize [.406, .955]} & .617 {\scriptsize [.254, .887]} & -.029 {\scriptsize [-.590, .537]} & -.017 {\scriptsize [-.473, .460]} & .324 {\scriptsize [-.294, .818]} & .250 {\scriptsize [-.232, .702]} & .482 {\scriptsize [-.071, .897]} & .383 {\scriptsize [-.086, .796]} \\
-MoverScore & .109 {\scriptsize [-.532, .665]} & .083 {\scriptsize [-.416, .541]} & -.612 {\scriptsize [-.874, -.050]} & -.450 {\scriptsize [-.764, -.045]} & -.329 {\scriptsize [-.836, .277]} & -.283 {\scriptsize [-.707, .174]} & -.115 {\scriptsize [-.726, .543]} & -.150 {\scriptsize [-.655, .345]} \\
-SMART-Model & .700 {\scriptsize [.242, .914]} & .533 {\scriptsize [.164, .802]} & .594 {\scriptsize [.033, .920]} & .467 {\scriptsize [.055, .790]} & .538 {\scriptsize [-.051, .905]} & .400 {\scriptsize [-.089, .784]} & .535 {\scriptsize [-.056, .920]} & .467 {\scriptsize [-.027, .874]} \\
-BARTScore & .503 {\scriptsize [-.006, .839]} & .367 {\scriptsize [-.064, .694]} & .812 {\scriptsize [.517, .950]} & .633 {\scriptsize [.382, .870]} & .785 {\scriptsize [.484, .893]} & .567 {\scriptsize [.315, .784]} & .776 {\scriptsize [.471, .927]} & .600 {\scriptsize [.327, .835]} \\
-GPTScore & .612 {\scriptsize [.028, .955]} & .500 {\scriptsize [.053, .842]} & .538 {\scriptsize [-.015, .890]} & .400 {\scriptsize [-.018, .762]} & .379 {\scriptsize [-.281, .858]} & .300 {\scriptsize [-.236, .770]} & .374 {\scriptsize [-.259, .895]} & .367 {\scriptsize [-.141, .852]} \\
-UniEval & .791 {\scriptsize [.407, .970]} & .650 {\scriptsize [.298, .911]} & .444 {\scriptsize [-.153, .863]} & .367 {\scriptsize [-.057, .750]} & .762 {\scriptsize [.359, .928]} & .583 {\scriptsize [.252, .836]} & .815 {\scriptsize [.439, .949]} & .633 {\scriptsize [.321, .844]} \\
-G-Eval & .526 {\scriptsize [.019, .873]} & .400 {\scriptsize [-.018, .752]} & .902 {\scriptsize [.646, .975]} & .745 {\scriptsize [.491, .909]} & .259 {\scriptsize [-.393, .812]} & .226 {\scriptsize [-.271, .661]} & .785 {\scriptsize [.375, .970]} & .650 {\scriptsize [.256, .927]} \\
-LGS & .529 {\scriptsize [-.086, .958]} & .467 {\scriptsize [.009, .892]} & .709 {\scriptsize [.294, .871]} & .467 {\scriptsize [.135, .735]} & .488 {\scriptsize [-.179, .892]} & .400 {\scriptsize [-.088, .807]} & .453 {\scriptsize [-.127, .943]} & .433 {\scriptsize [-.035, .861]} \\
+BLEU & -.071 {\scriptsize [-.702, .520]} & -.074 {\scriptsize [-.596, .468]} & .053 {\scriptsize [-.543, .596]} & .206 {\scriptsize [-.484, .679]} \\
+ROUGE-L & .174 {\scriptsize [-.486, .698]} & -.024 {\scriptsize [-.618, .499]} & .359 {\scriptsize [-.244, .763]} & .447 {\scriptsize [-.208, .833]} \\
+ChrF & .259 {\scriptsize [-.283, .719]} & .737 {\scriptsize [.335, .912]} & .449 {\scriptsize [-.120, .799]} & .521 {\scriptsize [.096, .792]} \\
+METEOR & -.047 {\scriptsize [-.629, .580]} & -.383 {\scriptsize [-.805, .227]} & .056 {\scriptsize [-.454, .617]} & .115 {\scriptsize [-.482, .687]} \\
+SMART-String & -.129 {\scriptsize [-.827, .488]} & -.265 {\scriptsize [-.749, .294]} & .082 {\scriptsize [-.513, .617]} & .159 {\scriptsize [-.528, .680]} \\
+EmbedScorer & .368 {\scriptsize [-.139, .717]} & .864 {\scriptsize [.565, .956]} & .572 {\scriptsize [.066, .824]} & .647 {\scriptsize [.292, .798]} \\
+BERTScore & .615 {\scriptsize [.051, .879]} & -.086 {\scriptsize [-.629, .489]} & .372 {\scriptsize [-.203, .814]} & .362 {\scriptsize [-.321, .830]} \\
+MoverScore & .121 {\scriptsize [-.506, .686]} & -.649 {\scriptsize [-.873, -.201]} & -.287 {\scriptsize [-.757, .309]} & -.076 {\scriptsize [-.681, .560]} \\
+SMART-Model & .138 {\scriptsize [-.373, .639]} & .770 {\scriptsize [.458, .917]} & .574 {\scriptsize [.068, .844]} & .444 {\scriptsize [-.093, .808]} \\
+BARTScore & .294 {\scriptsize [-.277, .734]} & .681 {\scriptsize [.277, .898]} & .375 {\scriptsize [-.209, .763]} & .526 {\scriptsize [.091, .821]} \\
+GPTScore & .624 {\scriptsize [.036, .943]} & .457 {\scriptsize [-.107, .907]} & .372 {\scriptsize [-.291, .833]} & .350 {\scriptsize [-.291, .869]} \\
+UniEval & .815 {\scriptsize [.454, .979]} & .440 {\scriptsize [-.195, .850]} & .705 {\scriptsize [.258, .939]} & .803 {\scriptsize [.434, .935]} \\
+G-Eval & .565 {\scriptsize [.010, .895]} & .970 {\scriptsize [.836, .998]} & .348 {\scriptsize [-.195, .830]} & .751 {\scriptsize [.295, .954]} \\
+AlignScore & .379 {\scriptsize [-.191, .792]} & .558 {\scriptsize [-.058, .896]} & .655 {\scriptsize [.070, .882]} & .618 {\scriptsize [.076, .892]} \\
+NLIG & .226 {\scriptsize [-.354, .698]} & .873 {\scriptsize [.562, .986]} & .505 {\scriptsize [-.084, .832]} & .456 {\scriptsize [-.207, .902]} \\
+Lead-3 & .159 {\scriptsize [-.405, .743]} & .785 {\scriptsize [.406, .956]} & .422 {\scriptsize [-.252, .847]} & .341 {\scriptsize [-.366, .925]} \\
+Lead-5 & .124 {\scriptsize [-.450, .750]} & .767 {\scriptsize [.375, .952]} & .414 {\scriptsize [-.254, .857]} & .306 {\scriptsize [-.410, .919]} \\
+Lead-3 (whole) & .185 {\scriptsize [-.355, .757]} & .764 {\scriptsize [.355, .946]} & .452 {\scriptsize [-.159, .874]} & .344 {\scriptsize [-.357, .943]} \\
+LGS & .079 {\scriptsize [-.488, .707]} & .764 {\scriptsize [.368, .955]} & .369 {\scriptsize [-.309, .812]} & .282 {\scriptsize [-.424, .934]} \\
+CCM & .271 {\scriptsize [-.364, .805]} & .779 {\scriptsize [.415, .928]} & .419 {\scriptsize [-.252, .839]} & .447 {\scriptsize [-.233, .910]} \\
+PSC & .385 {\scriptsize [-.211, .885]} & .758 {\scriptsize [.407, .929]} & .528 {\scriptsize [-.084, .902]} & .544 {\scriptsize [-.036, .938]} \\
+SPL & .676 {\scriptsize [.312, .845]} & .180 {\scriptsize [-.382, .696]} & .293 {\scriptsize [-.279, .797]} & .415 {\scriptsize [-.139, .848]} \\
+LNC & .532 {\scriptsize [-.048, .893]} & .870 {\scriptsize [.545, .964]} & .550 {\scriptsize [-.090, .905]} & .641 {\scriptsize [.152, .916]} \\
 \bottomrule
 \end{tabular}
 \end{table*}

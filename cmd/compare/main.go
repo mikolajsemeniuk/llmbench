@@ -23,18 +23,24 @@ import (
 
 	"github.com/mikolajsemeniuk/llmbench/pkg/dataset"
 	"github.com/mikolajsemeniuk/llmbench/pkg/eval"
+	"github.com/mikolajsemeniuk/llmbench/pkg/metrics"
 )
 
 // ── Configuration ──────────────────────────────────────────────────────
 
 var (
-	inputDir  string
-	output    string
-	target    string
-	baselines string
-	bootstrap int
-	level     string
-	seed      uint64
+	inputDir    string
+	output      string
+	target      string
+	baselines   string
+	bootstrap   int
+	level       string
+	seed        uint64
+	fdrAlpha    float64
+	docSplit    string
+	datasetName string
+	dimsFlag    string
+	partial     bool
 )
 
 var dimensions = []string{"coherence", "consistency", "fluency", "relevance"}
@@ -61,6 +67,11 @@ var metricDisplayName = map[string]string{
 	"unieval":     "UniEval",
 	"geval":       "G-Eval",
 	"lgs":         "LGS",
+	"lnc":         "LNC",
+	"alignscore":  "AlignScore",
+	"nlig":        "NLIG",
+	"lead3sent":   "Lead-3",
+	"lead5sent":   "Lead-5",
 }
 
 // ── Domain types ───────────────────────────────────────────────────────
@@ -81,10 +92,18 @@ type comparisonCell struct {
 	comp      eval.PairedComparison
 	targetRho float64
 	baseRho   float64
+
+	// qValue is the Benjamini-Hochberg adjusted p-value over the whole
+	// table. Every (baseline, dimension) pair is one test of the same
+	// hypothesis family -- "does the target metric correlate
+	// differently from this baseline?" -- so reading the raw p-values
+	// at 0.05 would inflate the family-wise error rate across the
+	// len(baselines) x 4 cells.
+	qValue float64
 }
 
 func main() {
-	flag.StringVar(&inputDir, "input", "output", "directory containing metric JSON reports")
+	flag.StringVar(&inputDir, "input", "", "directory containing metric JSON reports (default: output/<dataset>)")
 	flag.StringVar(&output, "output", "paper/comparisons.gen.tex",
 		"path to write LaTeX table (- for stdout, empty to skip)")
 	flag.StringVar(&target, "metric", "",
@@ -95,7 +114,18 @@ func main() {
 		"number of paired bootstrap resamples (5000+ recommended)")
 	flag.StringVar(&level, "level", "summary", "correlation level: summary|system")
 	flag.Uint64Var(&seed, "seed", 42, "random seed for reproducibility")
+	flag.Float64Var(&fdrAlpha, "fdr-alpha", 0.05,
+		"Benjamini-Hochberg false-discovery rate for the family of (baseline, dimension) tests")
+	flag.StringVar(&docSplit, "doc-split", "all",
+		"compare on all|first50|last50 articles (dataset order); use last50 for a metric calibrated on first50")
+	flag.StringVar(&datasetName, "dataset", dataset.Default, "embedded corpus in pkg/dataset: summeval|frank_cnndm|frank_xsum|rose_cnndm")
+	flag.StringVar(&dimsFlag, "dims", strings.Join(dimensions, ","), "comma-separated dimensions to evaluate (a transfer corpus annotates only one)")
+	flag.BoolVar(&partial, "partial", false, "compare copy-partialled Spearman (bigram copy rate, as in cmd/confound) instead of raw")
 	flag.Parse()
+	dimensions = splitCSV(dimsFlag)
+	if inputDir == "" {
+		inputDir = eval.OutputDir(datasetName)
+	}
 
 	if target == "" {
 		log.Fatal("--metric is required (e.g. -metric mymetric)")
@@ -112,12 +142,18 @@ func main() {
 		log.Fatal("no baselines specified")
 	}
 
-	samples, err := eval.NewDataset(dataset.Summeval, dataset.SummevalDefaultPath, 0)
+	samples, err := eval.LoadDataset(datasetName, 0)
 	if err != nil {
 		log.Fatalf("load dataset: %v", err)
 	}
+	samples, err = eval.SplitDocs(samples, docSplit)
+	if err != nil {
+		log.Fatal(err)
+	}
 
-	targetScores, err := loadScores(samples, inputDir, target)
+	// The target may itself be dimensional (e.g. lnc_<dim>.json): it
+	// then contributes its matching-dimension scorer to each cell.
+	targetByDim, err := loadBaseline(samples, inputDir, target)
 	if err != nil {
 		log.Fatalf("load target %q: %v", target, err)
 	}
@@ -131,17 +167,35 @@ func main() {
 		baselineEntries = append(baselineEntries, baselineEntry{key: name, scoresByDim: bl})
 	}
 
+	// With -partial every correlation is the Spearman correlation with the
+	// bigram copy rate partialled out (the cmd/confound axis).
+	var copyRate []float64
+	if partial {
+		if level != "summary" {
+			log.Fatal("-partial needs -level summary")
+		}
+		for _, s := range samples {
+			copyRate = append(copyRate, metrics.CopyRate(s.Document, s.Candidate))
+		}
+	}
+
 	cells := make([]comparisonCell, 0, len(baselineEntries)*len(dimensions))
 	for _, b := range baselineEntries {
 		for _, dim := range dimensions {
 			human := humanScores(samples, dim)
 			baseScores := b.scoresByDim[dim]
+			targetScores := targetByDim[dim]
 
 			fn := eval.Spearman
 			var comp eval.PairedComparison
 			var targetRho, baseRho float64
 
-			if level == "summary" {
+			if partial {
+				comp = eval.PairedBootstrapPartial(samples, targetScores, baseScores, human,
+					copyRate, bootstrap, seed)
+				targetRho = eval.PartialSpearman(targetScores, human, copyRate)
+				baseRho = eval.PartialSpearman(baseScores, human, copyRate)
+			} else if level == "summary" {
 				comp = eval.PairedBootstrap(samples, targetScores, baseScores, human,
 					fn, bootstrap, seed)
 				targetRho = fn(targetScores, human)
@@ -160,6 +214,8 @@ func main() {
 			})
 		}
 	}
+
+	applyFDR(cells)
 
 	fmt.Println(renderConsole(target, cells))
 
@@ -188,8 +244,8 @@ func loadScores(samples []eval.Sample, dir, name string) ([]float64, error) {
 	if err := json.Unmarshal(data, &r); err != nil {
 		return nil, fmt.Errorf("decode %s: %w", path, err)
 	}
-	if len(r.Scores) != len(samples) {
-		return nil, fmt.Errorf("expected %d scores in %s, got %d",
+	if len(r.Scores) < len(samples) {
+		return nil, fmt.Errorf("expected at least %d scores in %s, got %d",
 			len(samples), path, len(r.Scores))
 	}
 
@@ -319,15 +375,60 @@ func systemLevelPaired(samples []eval.Sample, scoresA, scoresB, human []float64,
 	return comp, targetRho, baseRho
 }
 
+// ── Multiple-comparison correction ─────────────────────────────────────
+
+// applyFDR fills in each cell's qValue using the Benjamini-Hochberg
+// step-up procedure. Sorting the m raw p-values ascending, the adjusted
+// value of the k-th is p_(k) * m / k, made monotone by sweeping from
+// the largest downward and capping at 1. Controlling the false
+// discovery rate rather than the family-wise error rate is the
+// conventional choice when the tests are numerous and positively
+// dependent, which they are here: the cells share both the target
+// metric's scores and the same resampled articles.
+func applyFDR(cells []comparisonCell) {
+	m := len(cells)
+	if m == 0 {
+		return
+	}
+	order := make([]int, m)
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(a, b int) bool {
+		return cells[order[a]].comp.PValue < cells[order[b]].comp.PValue
+	})
+
+	prev := 1.0
+	for k := m - 1; k >= 0; k-- {
+		i := order[k]
+		q := cells[i].comp.PValue * float64(m) / float64(k+1)
+		if q > prev {
+			q = prev
+		}
+		if q > 1 {
+			q = 1
+		}
+		cells[i].qValue = q
+		prev = q
+	}
+}
+
+// significant reports whether a cell survives as a positive finding:
+// the adjusted p-value clears the FDR threshold AND the paired
+// bootstrap CI for the delta excludes zero on the positive side.
+func significant(c comparisonCell) bool {
+	return c.qValue < fdrAlpha && c.comp.DeltaCI.Low > 0
+}
+
 // ── Output rendering ───────────────────────────────────────────────────
 
 func renderConsole(target string, cells []comparisonCell) string {
 	var b strings.Builder
 
 	fmt.Fprintf(&b, "Paired bootstrap: %s vs baselines (Spearman)\n\n", display(target))
-	fmt.Fprintf(&b, "%-15s %-12s %8s %8s %8s %20s %8s\n",
-		"Baseline", "Dimension", "ours", "base", "Δ", "95% CI", "p")
-	fmt.Fprintln(&b, strings.Repeat("─", 88))
+	fmt.Fprintf(&b, "%-15s %-12s %8s %8s %8s %20s %8s %8s\n",
+		"Baseline", "Dimension", "ours", "base", "Δ", "95% CI", "p", "q(BH)")
+	fmt.Fprintln(&b, strings.Repeat("─", 97))
 
 	wins, ties, losses := 0, 0, 0
 	for _, c := range cells {
@@ -335,49 +436,69 @@ func renderConsole(target string, cells []comparisonCell) string {
 		ciStr := fmt.Sprintf("[%+.3f, %+.3f]", ci.Low, ci.High)
 		sig := " "
 		switch {
-		case ci.Low > 0:
+		case significant(c):
 			sig = "↑"
 			wins++
-		case ci.High < 0:
+		case ci.High < 0 && c.qValue < fdrAlpha:
 			sig = "↓"
 			losses++
 		default:
 			ties++
 		}
-		fmt.Fprintf(&b, "%-15s %-12s %+.3f   %+.3f   %+.3f   %s   %.4f %s\n",
+		fmt.Fprintf(&b, "%-15s %-12s %+.3f   %+.3f   %+.3f   %s   %.4f   %.4f %s\n",
 			display(c.baseline), c.dimension,
 			c.targetRho, c.baseRho, c.comp.DeltaMean,
-			ciStr, c.comp.PValue, sig)
+			ciStr, c.comp.PValue, c.qValue, sig)
 	}
 
 	fmt.Fprintln(&b)
 	fmt.Fprintf(&b, "Summary: wins=%d, ties=%d, losses=%d (across %d comparisons)\n",
 		wins, ties, losses, len(cells))
-	fmt.Fprintln(&b, "↑ = ours significantly higher (95% CI excludes 0)")
-	fmt.Fprintln(&b, "↓ = ours significantly lower")
+	fmt.Fprintf(&b, "↑ = ours significantly higher (95%% CI excludes 0 and q < %.2f)\n", fdrAlpha)
+	fmt.Fprintf(&b, "↓ = ours significantly lower (same criterion)\n")
 	fmt.Fprintln(&b, "  = no significant difference")
+	fmt.Fprintf(&b, "q = Benjamini-Hochberg adjusted p over all %d cells of this table\n", len(cells))
 	return b.String()
 }
 
 func renderLatex(target string, baselines []baselineEntry, cells []comparisonCell, level string) string {
 	var b strings.Builder
 
-	colSpec := "l" + strings.Repeat("c", len(dimensions))
+	colSpec := "@{}l" + strings.Repeat("c", len(dimensions)) + "@{}"
 
 	fmt.Fprintln(&b, `\begin{table*}[t]`)
 	fmt.Fprintln(&b, `\centering`)
 
 	levelLabel := "summary-level"
+	if partial {
+		levelLabel = "copy-partialled summary-level"
+	}
 	if level == "system" {
 		levelLabel = "system-level"
 	}
+	scope := dataset.Titles[datasetName]
+	switch docSplit {
+	case "first50":
+		scope += ", first 50 articles"
+	case "last50":
+		scope += ", held-out last 50 articles"
+	}
 	fmt.Fprintf(&b,
-		"\\caption{Paired bootstrap comparison of %s against baselines on %s "+
+		"\\caption{Paired bootstrap comparison of %s against baselines on %s, %s "+
 			"Spearman correlations. Each cell reports $\\Delta\\rho$ "+
-			"(ours minus baseline) with 95\\%% CI in brackets and $p$-value. "+
-			"Bold marks significant improvements ($p<0.05$, CI excludes 0).}\n",
-		display(target), levelLabel)
-	fmt.Fprintf(&b, "\\label{tab:compare_%s_%s}\n", target, level)
+			"(ours minus baseline) with 95\\%% CI in brackets, the raw "+
+			"two-sided $p$-value, and $q$, the Benjamini-Hochberg adjusted "+
+			"$p$-value over all %d (baseline, dimension) cells of this table. "+
+			"Bold marks improvements that survive the correction "+
+			"($q<%.2f$ and CI excludes 0).}\n",
+		display(target), scope, levelLabel, len(cells), fdrAlpha)
+	// One label per output file, so several tables can share a manuscript.
+	fmt.Fprintf(&b, "\\label{tab:%s}\n", strings.TrimSuffix(filepath.Base(output), ".gen.tex"))
+	fmt.Fprintln(&b, `\small`)
+	// Tables stay single-spaced even when the manuscript is compiled
+	// with a double-spaced (review) layout.
+	fmt.Fprintln(&b, `\linespread{1}\selectfont`)
+	fmt.Fprintln(&b, `\setlength{\tabcolsep}{4pt}`)
 	fmt.Fprintf(&b, "\\begin{tabular}{%s}\n", colSpec)
 	fmt.Fprintln(&b, `\toprule`)
 
@@ -396,11 +517,16 @@ func renderLatex(target string, baselines []baselineEntry, cells []comparisonCel
 		byBase[c.baseline][c.dimension] = c
 	}
 
-	for _, base := range baselines {
+	for i, base := range baselines {
+		if i > 0 {
+			// Each cell spans three lines; without this the blocks of two
+			// adjacent baselines run together.
+			fmt.Fprintln(&b, `\addlinespace[3pt]`)
+		}
 		fmt.Fprintf(&b, "%s", display(base.key))
 		for _, dim := range dimensions {
 			c := byBase[base.key][dim]
-			fmt.Fprintf(&b, " & %s", fmtLatexCell(c.comp))
+			fmt.Fprintf(&b, " & %s", fmtLatexCell(c))
 		}
 		fmt.Fprintln(&b, ` \\`)
 	}
@@ -411,21 +537,30 @@ func renderLatex(target string, baselines []baselineEntry, cells []comparisonCel
 	return b.String()
 }
 
-func fmtLatexCell(c eval.PairedComparison) string {
-	delta := stripLeadingZero(c.DeltaMean)
+func fmtLatexCell(c comparisonCell) string {
+	delta := stripLeadingZero(c.comp.DeltaMean)
 	ci := fmt.Sprintf(`[%s, %s]`,
-		stripLeadingZero(c.DeltaCI.Low),
-		stripLeadingZero(c.DeltaCI.High))
-	pStr := fmt.Sprintf("%.3f", c.PValue)
-	if c.PValue < 0.001 {
-		pStr = "<.001"
-	}
+		stripLeadingZero(c.comp.DeltaCI.Low),
+		stripLeadingZero(c.comp.DeltaCI.High))
 
-	body := fmt.Sprintf("%s {\\scriptsize %s, $p$=%s}", delta, ci, pStr)
-	if c.DeltaCI.Low > 0 {
-		body = `\textbf{` + body + `}`
+	// Stack delta / CI / p / q vertically inside the cell. On one line
+	// the five-column table is roughly 1.75x wider than the
+	// text block; stacked, it fits without scaling or rotation.
+	if significant(c) {
+		delta = `\textbf{` + delta + `}`
 	}
-	return body
+	return fmt.Sprintf(
+		`\begin{tabular}[t]{@{}c@{}}%s\\{\scriptsize %s}\\{\scriptsize %s}\\{\scriptsize %s}\end{tabular}`,
+		delta, ci, fmtSig("p", c.comp.PValue), fmtSig("q", c.qValue))
+}
+
+// fmtSig renders a p- or q-value, collapsing anything below the
+// resolution the bootstrap can actually support into an inequality.
+func fmtSig(name string, v float64) string {
+	if v < 0.001 {
+		return fmt.Sprintf("$%s<.001$", name)
+	}
+	return fmt.Sprintf("$%s$=%.3f", name, v)
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────
@@ -476,4 +611,3 @@ func writeFile(path, content string) error {
 	_, err = io.WriteString(f, content)
 	return err
 }
-
